@@ -1,40 +1,56 @@
-
-from sentence_transformers import SentenceTransformer
+from google import genai
+from google.genai import types
+import os
 
 
 class EmbeddingService:
 
-    def __init__(self, model_name="all-MiniLM-L6-v2"):
+    def __init__(self):
 
-        print("Loading embedding model...")
+        api_key = os.getenv("GEMINI_API_KEY")
 
-        self.model = SentenceTransformer(model_name)
+        if not api_key:
+            raise ValueError("GEMINI_API_KEY is missing")
 
-        print("Embedding model loaded successfully!")
+        self.client = genai.Client(api_key=api_key)
+
+        self.model_name = "gemini-embedding-001"
+
+        print("Gemini embedding service initialized!")
 
     def generate_embeddings(self, chunks):
 
         if not chunks:
             return []
 
-        texts = [chunk["text"] for chunk in chunks]
-
-        embeddings = self.model.encode(
-            texts,
-            batch_size=32,
-            show_progress_bar=True,
-            convert_to_numpy=True,
-            normalize_embeddings=True
-        )
-
         results = []
 
-        for chunk, embedding in zip(chunks, embeddings):
+        for chunk in chunks:
+
+            response = self.client.models.embed_content(
+                model=self.model_name,
+                contents=chunk["text"],
+                config=types.EmbedContentConfig(
+                    task_type="RETRIEVAL_DOCUMENT"
+                )
+            )
 
             results.append({
                 "text": chunk["text"],
                 "metadata": chunk["metadata"],
-                "embedding": embedding
+                "embedding": response.embeddings[0].values
             })
 
         return results
+
+    def generate_query_embedding(self, question):
+
+        response = self.client.models.embed_content(
+            model=self.model_name,
+            contents=question,
+            config=types.EmbedContentConfig(
+                task_type="RETRIEVAL_QUERY"
+            )
+        )
+
+        return response.embeddings[0].values

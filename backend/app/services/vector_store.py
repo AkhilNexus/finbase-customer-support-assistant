@@ -7,7 +7,6 @@ class VectorStore:
 
     def __init__(self):
 
-        # Store database inside the backend folder
         backend_dir = Path(__file__).resolve().parents[2]
 
         db_path = backend_dir / "chroma_db"
@@ -16,9 +15,9 @@ class VectorStore:
             path=str(db_path)
         )
 
-        # Create or access collection
+        # Use a NEW collection for Gemini embeddings
         self.collection = self.client.get_or_create_collection(
-            name="finbase_knowledge",
+            name="finbase_knowledge_gemini",
             metadata={"hnsw:space": "cosine"}
         )
 
@@ -35,7 +34,7 @@ class VectorStore:
         metadatas = []
         embeddings = []
 
-        for index, item in enumerate(embedded_chunks):
+        for item in embedded_chunks:
 
             metadata = item["metadata"]
 
@@ -48,9 +47,15 @@ class VectorStore:
             ids.append(document_id)
             texts.append(item["text"])
             metadatas.append(metadata)
-            embeddings.append(item["embedding"].tolist())
 
-        # Upsert avoids duplicate IDs on repeated runs
+            embedding = item["embedding"]
+
+            # Support both NumPy arrays and Python lists
+            if hasattr(embedding, "tolist"):
+                embedding = embedding.tolist()
+
+            embeddings.append(list(embedding))
+
         self.collection.upsert(
             ids=ids,
             documents=texts,

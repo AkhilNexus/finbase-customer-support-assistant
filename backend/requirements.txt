@@ -1,13 +1,10 @@
 
 fastapi
-uvicorn[standard]
+uvicorn
 python-multipart
 python-dotenv
 pymupdf
 langchain-text-splitters
-sentence-transformers
 chromadb
 google-genai
-uvicorn
 sqlalchemy
-

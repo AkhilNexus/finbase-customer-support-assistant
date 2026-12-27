@@ -1,4 +1,3 @@
-
 import chromadb
 from pathlib import Path
 from app.services.embedding_service import EmbeddingService
@@ -15,7 +14,7 @@ class RetrievalService:
         )
 
         self.collection = self.client.get_collection(
-            name="finbase_knowledge"
+            name="finbase_knowledge_gemini"
         )
 
         self.embedding_service = EmbeddingService()
@@ -24,16 +23,18 @@ class RetrievalService:
 
     def search(self, question, top_k=5):
 
-        # Convert customer question into an embedding
-        query_embedding = self.embedding_service.model.encode(
-            question,
-            normalize_embeddings=True
+        query_embedding = (
+            self.embedding_service.generate_query_embedding(question)
         )
 
-        # Search ChromaDB
+        count = self.collection.count()
+
+        if count == 0:
+            return []
+
         results = self.collection.query(
-            query_embeddings=[query_embedding.tolist()],
-            n_results=min(top_k, self.collection.count()),
+            query_embeddings=[query_embedding],
+            n_results=min(top_k, count),
             include=["documents", "metadatas", "distances"]
         )
 
