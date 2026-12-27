@@ -13,10 +13,9 @@ class RetrievalService:
             path=str(backend_dir / "chroma_db")
         )
 
-        self.collection = self.client.get_collection(
+        self.collection = self.client.get_or_create_collection(
             name="finbase_knowledge_gemini",
             metadata={"hnsw:space": "cosine"}
-            
         )
 
         self.embedding_service = EmbeddingService()
