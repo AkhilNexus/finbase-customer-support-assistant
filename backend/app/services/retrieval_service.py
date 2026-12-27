@@ -14,7 +14,9 @@ class RetrievalService:
         )
 
         self.collection = self.client.get_collection(
-            name="finbase_knowledge_gemini"
+            name="finbase_knowledge_gemini",
+            metadata={"hnsw:space": "cosine"}
+            
         )
 
         self.embedding_service = EmbeddingService()
